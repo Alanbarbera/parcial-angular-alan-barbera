@@ -1,0 +1,63 @@
+import { Component, OnInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { HttpClient } from '@angular/common/http';
+
+interface Photo { id?: number; albumId: number; title: string; url: string; thumbnailUrl?: string; }
+
+@Component({
+  selector: 'app-photos',
+  standalone: true,
+  imports: [CommonModule, FormsModule],
+  templateUrl: './photos.component.html'
+})
+export class PhotosComponent implements OnInit {
+  photos: Photo[] = [];
+  newPhoto: Photo = { albumId: 1, title: '', url: '' };
+  editingPhoto: Photo | null = null;
+  showModal = false;
+  loading = false;
+
+  private API = 'https://jsonplaceholder.typicode.com/photos';
+
+  constructor(private http: HttpClient) {}
+
+  ngOnInit(){ this.fetch(); }
+
+  fetch(){
+    this.loading = true;
+    this.http.get<Photo[]>(this.API).subscribe({
+      next: data => { this.photos = data.slice(0, 60); this.loading = false; },
+      error: err => { console.error(err); this.loading = false; }
+    });
+  }
+
+  add(){
+    if(!this.newPhoto.title || !this.newPhoto.url) return;
+    const toCreate = {...this.newPhoto, thumbnailUrl: this.newPhoto.url};
+    this.http.post<Photo>(this.API, toCreate).subscribe({
+      next: res => { this.photos.unshift({...toCreate, id: res.id || Date.now()}); this.newPhoto = {albumId:1,title:'',url:''}; },
+      error: () => { this.photos.unshift({...toCreate, id: Date.now()}); this.newPhoto = {albumId:1,title:'',url:''}; }
+    });
+  }
+
+  openEdit(p: Photo){ this.editingPhoto = {...p}; this.showModal = true; }
+  closeModal(){ this.showModal = false; this.editingPhoto = null; }
+
+  saveEdit(){
+    if(!this.editingPhoto) return;
+    this.http.put(`${this.API}/${this.editingPhoto.id}`, this.editingPhoto).subscribe({
+      next: () => { this.photos = this.photos.map(x => x.id === this.editingPhoto!.id ? this.editingPhoto! : x); this.closeModal(); },
+      error: () => { this.photos = this.photos.map(x => x.id === this.editingPhoto!.id ? this.editingPhoto! : x); this.closeModal(); }
+    });
+  }
+
+  delete(p: Photo){
+    if(!p.id) return;
+    if(!confirm('Eliminar esta foto?')) return;
+    this.http.delete(`${this.API}/${p.id}`).subscribe({
+      next: () => this.photos = this.photos.filter(x => x.id !== p.id),
+      error: () => this.photos = this.photos.filter(x => x.id !== p.id)
+    });
+  }
+}

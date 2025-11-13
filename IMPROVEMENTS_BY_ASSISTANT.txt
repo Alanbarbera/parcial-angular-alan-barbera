@@ -1,0 +1,14 @@
+Mejoras aplicadas por el asistente:
+
+- Se añadieron estilos globales para botones, tipografía y formularios en:
+  src/styles.css
+
+- Se mejoraron etiquetas y clases en los siguientes archivos HTML:
+  - src/index.html
+  - src/app/photos.component.html
+
+Notas:
+- Hice cambios no destructivos. Se creó una copia de seguridad completa en:
+  /mnt/data/TP_Angular_Photos_Work_backup
+
+Si querés cambios más personalizados (colores, fuentes, o reescritura de textos), decímelo y lo hago.
